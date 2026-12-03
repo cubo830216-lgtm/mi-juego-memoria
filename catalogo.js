@@ -10,7 +10,7 @@ window.catalogoGlobal = [
   { id: 4, titulo: "Encuentra Letra", grupo: "M1", emoji: "", html: "letras.html" },
   { id: 5, titulo: "Encuentra Letra Mayusculas", grupo: "M1", emoji: "", html: "letras2.html" },
   { id: 6, titulo: "Encuentra Letra Minusculas", grupo: "M1", emoji: "", html: "letras3.html" },
-  { id: 7, titulo: "Patrones ", grupo: "V1", emoji: "", html: "patron.html" },
+  { id: 7, titulo: "Patrones", grupo: "V1", emoji: "", html: "patron.html" },
   { id: 8, titulo: "Cuenta", grupo: "V1", emoji: "", html: "cuenta.html" },
   { id: 9, titulo: "Donde vive /Como se hace", grupo: "V1", emoji: "", html: "donde_vive.html" }
 ];

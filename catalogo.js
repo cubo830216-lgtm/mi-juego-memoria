@@ -4,5 +4,6 @@ window.catalogoGlobal = [
 
   // --- HIJOS (Abren su propio HTML) ---
   { id: 1, titulo: "Emojis", grupo: "M1", emoji: "🌸", html: "memoria_emojis.html" },
-  { id: 2, titulo: "Emojis", grupo: "M1", numeros: "🔢", html: "memoria_numeros.html" }
+  { id: 2, titulo: "Numeros", grupo: "M1", emoji: "🔢", html: "memoria_numeros.html" },
+  { id: 3, titulo: "Encuentra Letra", grupo: "M1", emoji: "", html: "encuentra_la_letra.html" }
 ];

@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Encuentra la Letra - Maria Jesus</title>
+  <style>
+    body {
+      background: linear-gradient(135deg, #2e1065 0%, #4c1d95 50%, #831843 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      color: #fdf2f8;
+    }
+    h1 {
+      margin: 0 0 14px 0;
+      font-size: 25px;
+      color: #fbcfe8;
+      text-shadow: 0 2px 10px rgba(244, 114, 182, 0.45);
+      text-align: center;
+    }
+    canvas {
+      background-color: #3b0764;
+      border: 3px solid #f472b6;
+      border-radius: 14px;
+      box-shadow: 0 10px 25px rgba(131, 24, 67, 0.5);
+      cursor: pointer;
+    }
+    .btn-reiniciar {
+      margin-top: 16px;
+      padding: 10px 22px;
+      font-size: 16px;
+      font-weight: bold;
+      color: #ffffff;
+      background: linear-gradient(90deg, #db2777, #9333ea);
+      border: 2px solid #f9a8d4;
+      border-radius: 10px;
+      cursor: pointer;
+      display: none;
+      box-shadow: 0 4px 15px rgba(219, 39, 119, 0.4);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .btn-reiniciar:hover {
+      transform: scale(1.04);
+      filter: brightness(1.08);
+    }
+  </style>
+</head>
+<body>
+
+<h1>Encuentra la Letra de Maria Jesus</h1>
+<canvas id="canvas" width="420" height="300"></canvas>
+
+<button id="btn-reiniciar" class="btn-reiniciar" onclick="reiniciarJuego()">🔄 ¡Nuevo Juego!</button>
+
+<script>
+  const canvas = document.getElementById("canvas");
+  const ctx = canvas.getContext("2d");
+  const btnReiniciar = document.getElementById("btn-reiniciar");
+
+  // 3 filas x 2 columnas = 6 cartas (3 parejas por ronda para 4 años)
+  const filas = 3;
+  const columnas = 2;
+  const anchoCarta = 175;
+  const altoCarta = 72;
+  const margenX = 25;
+  const margenY = 20;
+  const totalParejas = 3;
+
+  const bancoLetras = [
+    { parId: "A", letra: "A", dibujo: "🍎" },
+    { parId: "E", letra: "E", dibujo: "🐘" },
+    { parId: "I", letra: "I", dibujo: "🏝️" },
+    { parId: "O", letra: "O", dibujo: "🐻" },
+    { parId: "U", letra: "U", dibujo: "🍇" },
+    { parId: "M", letra: "M", dibujo: "🦋" },
+    { parId: "S", letra: "S", dibujo: "☀️" },
+    { parId: "L", letra: "L", dibujo: "🌙" },
+    { parId: "P", letra: "P", dibujo: "🐶" },
+    { parId: "F", letra: "F", dibujo: "🌸" }
+  ];
+
+  let cartas = [];
+  let seleccionadas = [];
+  let bloqueado = false;
+  let parejasEncontradas = 0;
+
+  function elegirParejasAleatorias(cantidad) {
+    const copia = [...bancoLetras];
+    copia.sort(() => Math.random() - 0.5);
+    return copia.slice(0, cantidad);
+  }
+
+  function crearTablero() {
+    const elegidas = elegirParejasAleatorias(totalParejas);
+    let mazo = [];
+
+    elegidas.forEach(item => {
+      mazo.push({ parId: item.parId, texto: item.letra, esLetra: true });
+      mazo.push({ parId: item.parId, texto: item.dibujo, esLetra: false });
+    });
+
+    mazo.sort(() => Math.random() - 0.5);
+
+    cartas = [];
+    seleccionadas = [];
+    bloqueado = false;
+    parejasEncontradas = 0;
+    btnReiniciar.style.display = "none";
+
+    let id = 0;
+    for (let f = 0; f < filas; f++) {
+      for (let c = 0; c < columnas; c++) {
+        cartas.push({
+          id: id++,
+          ...mazo.pop(),
+          x: c * (anchoCarta + margenX) + margenX,
+          y: f * (altoCarta + margenY) + margenY,
+          volteada: false,
+          encontrada: false
+        });
+      }
+    }
+  }
+
+  function dibujar() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    cartas.forEach(carta => {
+      if (carta.volteada || carta.encontrada) {
+        ctx.fillStyle = carta.encontrada ? "#fce7f3" : "#fdf4ff";
+        ctx.fillRect(carta.x, carta.y, anchoCarta, altoCarta);
+        ctx.strokeStyle = carta.encontrada ? "#ec4899" : "#c084fc";
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(carta.x, carta.y, anchoCarta, altoCarta);
+
+        ctx.fillStyle = "#831843";
+        ctx.font = carta.esLetra
+          ? "bold 36px 'Segoe UI', Tahoma, sans-serif"
+          : "36px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(carta.texto, carta.x + anchoCarta / 2, carta.y + altoCarta / 2);
+      } else {
+        ctx.fillStyle = "#9333ea";
+        ctx.fillRect(carta.x, carta.y, anchoCarta, altoCarta);
+        ctx.strokeStyle = "#f472b6";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(carta.x, carta.y, anchoCarta, altoCarta);
+      }
+    });
+
+    if (parejasEncontradas === totalParejas) {
+      ctx.fillStyle = "rgba(59, 7, 100, 0.88)";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = "#f9a8d4";
+      ctx.font = "bold 28px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("¡Muy bien! 🎉", canvas.width / 2, canvas.height / 2);
+    }
+  }
+
+  canvas.addEventListener("click", (e) => {
+    if (bloqueado) return;
+
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+
+    cartas.forEach(carta => {
+      if (
+        !carta.volteada &&
+        !carta.encontrada &&
+        x >= carta.x && x <= carta.x + anchoCarta &&
+        y >= carta.y && y <= carta.y + altoCarta
+      ) {
+        carta.volteada = true;
+        seleccionadas.push(carta);
+        dibujar();
+
+        if (seleccionadas.length === 2) {
+          comprobarPareja();
+        }
+      }
+    });
+  });
+
+  function comprobarPareja() {
+    bloqueado = true;
+    const [c1, c2] = seleccionadas;
+
+    // Son pareja si tienen el mismo parId y una es letra y la otra es dibujo
+    if (c1.parId === c2.parId && c1.esLetra !== c2.esLetra) {
+      c1.encontrada = true;
+      c2.encontrada = true;
+      seleccionadas = [];
+      bloqueado = false;
+      parejasEncontradas++;
+
+      dibujar();
+
+      if (parejasEncontradas === totalParejas) {
+        btnReiniciar.style.display = "block";
+      }
+    } else {
+      setTimeout(() => {
+        c1.volteada = false;
+        c2.volteada = false;
+        seleccionadas = [];
+        dibujar();
+        bloqueado = false;
+      }, 750);
+    }
+  }
+
+  function reiniciarJuego() {
+    crearTablero();
+    dibujar();
+  }
+
+  crearTablero();
+  dibujar();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>¿Dónde Vive / Qué Usa? - Maria Jesus</title>
+  <style>
+    body {
+      background: linear-gradient(135deg, #2e1065 0%, #4c1d95 50%, #831843 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      color: #fdf2f8;
+    }
+    h1 {
+      margin: 0 0 14px 0;
+      font-size: 25px;
+      color: #fbcfe8;
+      text-shadow: 0 2px 10px rgba(244, 114, 182, 0.45);
+      text-align: center;
+    }
+    canvas {
+      background-color: #3b0764;
+      border: 3px solid #f472b6;
+      border-radius: 14px;
+      box-shadow: 0 10px 25px rgba(131, 24, 67, 0.5);
+      cursor: pointer;
+    }
+    .btn-reiniciar {
+      margin-top: 16px;
+      padding: 10px 22px;
+      font-size: 16px;
+      font-weight: bold;
+      color: #ffffff;
+      background: linear-gradient(90deg, #db2777, #9333ea);
+      border: 2px solid #f9a8d4;
+      border-radius: 10px;
+      cursor: pointer;
+      display: none;
+      box-shadow: 0 4px 15px rgba(219, 39, 119, 0.4);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .btn-reiniciar:hover {
+      transform: scale(1.04);
+      filter: brightness(1.08);
+    }
+  </style>
+</head>
+<body>
+
+<h1>¿Dónde Vive / Qué Usa? - Maria Jesus</h1>
+<canvas id="canvas" width="420" height="360"></canvas>
+
+<button id="btn-reiniciar" class="btn-reiniciar" onclick="reiniciarJuego()">🔄 ¡Nuevo Juego!</button>
+
+<script>
+  const canvas = document.getElementById("canvas");
+  const ctx = canvas.getContext("2d");
+  const btnReiniciar = document.getElementById("btn-reiniciar");
+
+  const bancoRetos = [
+    { pista: "🐠", pregunta: "¿Dónde vive?", correcta: "🌊", opciones: ["🌊", "🌲", "🏠"] },
+    { pista: "🐻", pregunta: "¿Dónde vive?", correcta: "🌲", opciones: ["🌊", "🌲", "🏖️"] },
+    { pista: "🐦", pregunta: "¿Dónde hace nido?", correcta: "🌳", opciones: ["🌳", "🌊", "🚗"] },
+    { pista: "🐸", pregunta: "¿Dónde le gusta estar?", correcta: "🪷", opciones: ["🪷", "🏜️", "🧁"] },
+    { pista: "🦀", pregunta: "¿Dónde anda?", correcta: "🏖️", opciones: ["🏖️", "🌲", "🛏️"] },
+    { pista: "🐶", pregunta: "¿Qué le gusta comer?", correcta: "🦴", opciones: ["🦴", "🌿", "🐟"] },
+    { pista: "🐰", pregunta: "¿Qué come?", correcta: "🥕", opciones: ["🥕", "🦴", "🍦"] },
+    { pista: "✍️", pregunta: "¿Con qué escribimos?", correcta: "✏️", opciones: ["✏️", "🥄", "🪥"] },
+    { pista: "🦷", pregunta: "¿Con qué limpiamos?", correcta: "🪥", opciones: ["🪥", "🖍️", "⚽"] },
+    { pista: "🍲", pregunta: "¿Con qué comemos sopa?", correcta: "🥄", opciones: ["🥄", "👟", "🧸"] }
+  ];
+
+  const totalRondas = 5;
+  let rondasJuego = [];
+  let indiceRonda = 0;
+  let opcionesActuales = [];
+  let tarjetaError = -1;
+  let tarjetaAcierto = -1;
+  let bloqueado = false;
+  let terminado = false;
+
+  // Coordenadas de las 3 tarjetas inferiores
+  const anchoOp = 115;
+  const altoOp = 105;
+  const espacioOp = 18;
+  const inicioXOp = (canvas.width - (anchoOp * 3 + espacioOp * 2)) / 2;
+  const yOp = 215;
+
+  function mezclar(arr) {
+    const copia = [...arr];
+    copia.sort(() => Math.random() - 0.5);
+    return copia;
+  }
+
+  function prepararRonda() {
+    const reto = rondasJuego[indiceRonda];
+    opcionesActuales = mezclar(reto.opciones);
+    tarjetaError = -1;
+    tarjetaAcierto = -1;
+    bloqueado = false;
+  }
+
+  function crearJuego() {
+    rondasJuego = mezclar(bancoRetos).slice(0, totalRondas);
+    indiceRonda = 0;
+    terminado = false;
+    btnReiniciar.style.display = "none";
+    prepararRonda();
+  }
+
+  function dibujar() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    if (terminado) {
+      ctx.fillStyle = "rgba(59, 7, 100, 0.92)";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = "#f9a8d4";
+      ctx.font = "bold 28px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("¡Muy bien, Maria Jesus! 🎉", canvas.width / 2, canvas.height / 2 - 14);
+
+      ctx.fillStyle = "#fbcfe8";
+      ctx.font = "20px sans-serif";
+      ctx.fillText("Completaste las 5 pistas", canvas.width / 2, canvas.height / 2 + 22);
+      return;
+    }
+
+    const reto = rondasJuego[indiceRonda];
+
+    // Contador superior de ronda
+    ctx.fillStyle = "#f9a8d4";
+    ctx.font = "bold 16px 'Segoe UI', Tahoma, sans-serif";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.fillText(`Pista ${indiceRonda + 1} de ${totalRondas}`, 20, 16);
+
+    // Pregunta
+    ctx.fillStyle = "#fdf2f8";
+    ctx.font = "bold 22px 'Segoe UI', Tahoma, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(reto.pregunta, canvas.width / 2, 16);
+
+    // Tarjeta central de pista
+    const pistaAncho = 130;
+    const pistaAlto = 100;
+    const pistaX = (canvas.width - pistaAncho) / 2;
+    const pistaY = 56;
+
+    ctx.fillStyle = "#fdf4ff";
+    ctx.fillRect(pistaX, pistaY, pistaAncho, pistaAlto);
+    ctx.strokeStyle = "#f472b6";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(pistaX, pistaY, pistaAncho, pistaAlto);
+
+    ctx.font = "54px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(reto.pista, pistaX + pistaAncho / 2, pistaY + pistaAlto / 2 + 2);
+
+    // Opciones inferiores
+    opcionesActuales.forEach((op, idx) => {
+      const x = inicioXOp + idx * (anchoOp + espacioOp);
+      const y = yOp;
+
+      let fondo = "#9333ea";
+      let borde = "#f472b6";
+
+      if (idx === tarjetaAcierto) {
+        fondo = "#fce7f3";
+        borde = "#ec4899";
+      } else if (idx === tarjetaError) {
+        fondo = "#831843";
+        borde = "#fbcfe8";
+      }
+
+      ctx.fillStyle = fondo;
+      ctx.fillRect(x, y, anchoOp, altoOp);
+      ctx.strokeStyle = borde;
+      ctx.lineWidth = 3;
+      ctx.strokeRect(x, y, anchoOp, altoOp);
+
+      ctx.font = "46px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(op, x + anchoOp / 2, y + altoOp / 2 + 2);
+    });
+  }
+
+  canvas.addEventListener("click", (e) => {
+    if (bloqueado || terminado) return;
+
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const reto = rondasJuego[indiceRonda];
+
+    opcionesActuales.forEach((op, idx) => {
+      const ox = inicioXOp + idx * (anchoOp + espacioOp);
+      const oy = yOp;
+
+      if (x >= ox && x <= ox + anchoOp && y >= oy && y <= oy + altoOp) {
+        if (op === reto.correcta) {
+          bloqueado = true;
+          tarjetaAcierto = idx;
+          dibujar();
+
+          setTimeout(() => {
+            indiceRonda++;
+            if (indiceRonda >= totalRondas) {
+              terminado = true;
+              dibujar();
+              btnReiniciar.style.display = "block";
+            } else {
+              prepararRonda();
+              dibujar();
+            }
+          }, 650);
+        } else {
+          tarjetaError = idx;
+          dibujar();
+          setTimeout(() => {
+            if (tarjetaError === idx) {
+              tarjetaError = -1;
+              dibujar();
+            }
+          }, 500);
+        }
+      }
+    });
+  });
+
+  function reiniciarJuego() {
+    crearJuego();
+    dibujar();
+  }
+
+  crearJuego();
+  dibujar();
+</script>
+
+</body>
+</html>

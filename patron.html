@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Sigue el Patrón - Maria Jesus</title>
+  <style>
+    body {
+      background: linear-gradient(135deg, #2e1065 0%, #4c1d95 50%, #831843 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      color: #fdf2f8;
+    }
+    h1 {
+      margin: 0 0 14px 0;
+      font-size: 25px;
+      color: #fbcfe8;
+      text-shadow: 0 2px 10px rgba(244, 114, 182, 0.45);
+      text-align: center;
+    }
+    canvas {
+      background-color: #3b0764;
+      border: 3px solid #f472b6;
+      border-radius: 14px;
+      box-shadow: 0 10px 25px rgba(131, 24, 67, 0.5);
+      cursor: pointer;
+    }
+    .btn-reiniciar {
+      margin-top: 16px;
+      padding: 10px 22px;
+      font-size: 16px;
+      font-weight: bold;
+      color: #ffffff;
+      background: linear-gradient(90deg, #db2777, #9333ea);
+      border: 2px solid #f9a8d4;
+      border-radius: 10px;
+      cursor: pointer;
+      display: none;
+      box-shadow: 0 4px 15px rgba(219, 39, 119, 0.4);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .btn-reiniciar:hover {
+      transform: scale(1.04);
+      filter: brightness(1.08);
+    }
+  </style>
+</head>
+<body>
+
+<h1>Sigue el Patrón - Maria Jesus</h1>
+<canvas id="canvas" width="440" height="360"></canvas>
+
+<button id="btn-reiniciar" class="btn-reiniciar" onclick="reiniciarJuego()">🔄 ¡Nuevo Juego!</button>
+
+<script>
+  const canvas = document.getElementById("canvas");
+  const ctx = canvas.getContext("2d");
+  const btnReiniciar = document.getElementById("btn-reiniciar");
+
+  const bancoEmojis = [
+    "🌸", "🦋", "🍓", "⭐", "🧁", "🎈", "🍭", "🐱",
+    "🌈", "☀️", "🌙", "🐶", "🍎", "🧸", "🚗", "🍀"
+  ];
+
+  const totalRondas = 5;
+  let rondasJuego = [];
+  let indiceRonda = 0;
+  let opcionesActuales = [];
+  let tarjetaError = -1;
+  let tarjetaAcierto = -1;
+  let bloqueado = false;
+  let terminado = false;
+
+  const anchoOp = 120;
+  const altoOp = 95;
+  const espacioOp = 20;
+  const inicioXOp = (canvas.width - (anchoOp * 3 + espacioOp * 2)) / 2;
+  const yOp = 225;
+
+  function mezclar(arr) {
+    const copia = [...arr];
+    copia.sort(() => Math.random() - 0.5);
+    return copia;
+  }
+
+  function crearRondas() {
+    const pool = mezclar(bancoEmojis);
+    const rondas = [];
+
+    for (let i = 0; i < totalRondas; i++) {
+      const a = pool[(i * 3) % pool.length];
+      const b = pool[(i * 3 + 1) % pool.length];
+      const extra = pool[(i * 3 + 2) % pool.length];
+
+      // Alterna patrones ABAB? y AABAA? para variar el ritmo visual
+      let secuencia;
+      let correcta;
+      if (i % 2 === 0) {
+        secuencia = [a, b, a, b, a, "?"];
+        correcta = b;
+      } else {
+        secuencia = [a, a, b, a, a, "?"];
+        correcta = b;
+      }
+
+      const distractores = bancoEmojis
+        .filter(e => e !== correcta && e !== a && e !== b)
+        .slice(0, 2);
+
+      // Si faltan distractores distintos de a y b, usa extra
+      while (distractores.length < 2) {
+        if (!distractores.includes(extra) && extra !== correcta) {
+          distractores.push(extra);
+        } else {
+          distractores.push(a === correcta ? b : a);
+        }
+      }
+
+      rondas.push({
+        secuencia,
+        correcta,
+        opciones: mezclar([correcta, distractores[0], distractores[1]])
+      });
+    }
+
+    return rondas;
+  }
+
+  function prepararRonda() {
+    const reto = rondasJuego[indiceRonda];
+    opcionesActuales = [...reto.opciones];
+    tarjetaError = -1;
+    tarjetaAcierto = -1;
+    bloqueado = false;
+  }
+
+  function crearJuego() {
+    rondasJuego = crearRondas();
+    indiceRonda = 0;
+    terminado = false;
+    btnReiniciar.style.display = "none";
+    prepararRonda();
+  }
+
+  function dibujarSecuencia(secuencia, correcta, resuelto, xBox, yBox, wBox, hBox) {
+    const n = secuencia.length;
+    const tamFicha = 52;
+    const sep = 12;
+    const anchoTotal = n * tamFicha + (n - 1) * sep;
+    const startX = xBox + (wBox - anchoTotal) / 2;
+    const fichaY = yBox + (hBox - tamFicha) / 2;
+
+    secuencia.forEach((item, idx) => {
+      const fx = startX + idx * (tamFicha + sep);
+      const esHueco = item === "?";
+
+      ctx.fillStyle = esHueco
+        ? (resuelto ? "#fce7f3" : "#f3e8ff")
+        : "#ffffff";
+      ctx.fillRect(fx, fichaY, tamFicha, tamFicha);
+
+      ctx.strokeStyle = esHueco ? "#db2777" : "#c084fc";
+      ctx.lineWidth = esHueco ? 3 : 2;
+      ctx.strokeRect(fx, fichaY, tamFicha, tamFicha);
+
+      if (esHueco) {
+        ctx.fillStyle = "#831843";
+        ctx.font = resuelto ? "32px sans-serif" : "bold 28px 'Segoe UI', Tahoma, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(resuelto ? correcta : "?", fx + tamFicha / 2, fichaY + tamFicha / 2 + 2);
+      } else {
+        ctx.font = "32px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(item, fx + tamFicha / 2, fichaY + tamFicha / 2 + 2);
+      }
+    });
+  }
+
+  function dibujar() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    if (terminado) {
+      ctx.fillStyle = "rgba(59, 7, 100, 0.92)";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = "#f9a8d4";
+      ctx.font = "bold 28px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("¡Genial, Maria Jesus! 🎉", canvas.width / 2, canvas.height / 2 - 14);
+
+      ctx.fillStyle = "#fbcfe8";
+      ctx.font = "20px sans-serif";
+      ctx.fillText("¡Seguiste todos los patrones!", canvas.width / 2, canvas.height / 2 + 22);
+      return;
+    }
+
+    const reto = rondasJuego[indiceRonda];
+    const resuelto = tarjetaAcierto !== -1;
+
+    ctx.fillStyle = "#f9a8d4";
+    ctx.font = "bold 16px 'Segoe UI', Tahoma, sans-serif";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.fillText(`Ronda ${indiceRonda + 1} de ${totalRondas}`, 20, 16);
+
+    ctx.fillStyle = "#fdf2f8";
+    ctx.font = "bold 21px 'Segoe UI', Tahoma, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("¿Cuál sigue?", canvas.width / 2 + 32, 15);
+
+    const boxX = 24;
+    const boxY = 54;
+    const boxW = canvas.width - 48;
+    const boxH = 140;
+
+    ctx.fillStyle = "#fdf4ff";
+    ctx.fillRect(boxX, boxY, boxW, boxH);
+    ctx.strokeStyle = "#f472b6";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(boxX, boxY, boxW, boxH);
+
+    dibujarSecuencia(reto.secuencia, reto.correcta, resuelto, boxX, boxY, boxW, boxH);
+
+    opcionesActuales.forEach((op, idx) => {
+      const x = inicioXOp + idx * (anchoOp + espacioOp);
+      const y = yOp;
+
+      let fondo = "#9333ea";
+      let borde = "#f472b6";
+
+      if (idx === tarjetaAcierto) {
+        fondo = "#fce7f3";
+        borde = "#ec4899";
+      } else if (idx === tarjetaError) {
+        fondo = "#831843";
+        borde = "#fbcfe8";
+      }
+
+      ctx.fillStyle = fondo;
+      ctx.fillRect(x, y, anchoOp, altoOp);
+      ctx.strokeStyle = borde;
+      ctx.lineWidth = 3;
+      ctx.strokeRect(x, y, anchoOp, altoOp);
+
+      ctx.font = "44px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(op, x + anchoOp / 2, y + altoOp / 2 + 2);
+    });
+  }
+
+  canvas.addEventListener("click", (e) => {
+    if (bloqueado || terminado) return;
+
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const reto = rondasJuego[indiceRonda];
+
+    opcionesActuales.forEach((op, idx) => {
+      const ox = inicioXOp + idx * (anchoOp + espacioOp);
+      const oy = yOp;
+
+      if (x >= ox && x <= ox + anchoOp && y >= oy && y <= oy + altoOp) {
+        if (op === reto.correcta) {
+          bloqueado = true;
+          tarjetaAcierto = idx;
+          dibujar();
+
+          setTimeout(() => {
+            indiceRonda++;
+            if (indiceRonda >= totalRondas) {
+              terminado = true;
+              dibujar();
+              btnReiniciar.style.display = "block";
+            } else {
+              prepararRonda();
+              dibujar();
+            }
+          }, 650);
+        } else {
+          tarjetaError = idx;
+          dibujar();
+          setTimeout(() => {
+            if (tarjetaError === idx) {
+              tarjetaError = -1;
+              dibujar();
+            }
+          }, 500);
+        }
+      }
+    });
+  });
+
+  function reiniciarJuego() {
+    crearJuego();
+    dibujar();
+  }
+
+  crearJuego();
+  dibujar();
+</script>
+
+</body>
+</html>
